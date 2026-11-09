@@ -35,7 +35,7 @@ class WidgetTest {
         assertFalse(w.isVisible(context), "hidden while Spotify plays nothing");
         source.play("A very long song title that does not fit into the widget", true, 30_000, 120_000, 10_000);
         assertTrue(w.isVisible(context));
-        assertEquals(180, w.width(context));
+        assertEquals(170, w.width(context));
         assertEquals(34, w.height(context));
 
         Fakes.Graphics small = new Fakes.Graphics();
@@ -61,7 +61,7 @@ class WidgetTest {
         source.play("Song", true, 0, 100_000, 10_000);
         game.screenOpen = true;
         w.render(new Fakes.Graphics(), context);
-        // cover on the right: controls at the left edge (x 2..32), icons at y 8..16
+        // cover on the right: controls at the left edge (x 2..40), icons at y 8..16
         PlayerWidget.Layout l = w.layout(true);
         int play = l.playX();
         int next = l.nextX();
@@ -93,7 +93,7 @@ class WidgetTest {
         assertEquals(0, l.coverX());
         assertTrue(l.controlsX() > l.textX(), "controls move to the side away from the cover");
         w.showCover.set(false);
-        assertEquals(180 - 34, w.width(context));
+        assertEquals(170 - 34, w.width(context));
     }
 
     @Test

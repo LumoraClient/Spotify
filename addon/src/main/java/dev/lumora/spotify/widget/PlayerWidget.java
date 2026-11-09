@@ -23,7 +23,7 @@ public final class PlayerWidget extends HudWidget {
     static final int HEIGHT = SpotifyService.COVER_SIZE;
     static final int COVER = SpotifyService.COVER_SIZE;
     static final int PAD = 4;
-    static final int CONTROLS = 30;
+    static final int CONTROLS = 38;
     static final int ICON = 8;
     static final int BAR_Y = 28;
     static final int SPOTIFY_GREEN = 0xFF1ED760;
@@ -66,7 +66,7 @@ public final class PlayerWidget extends HudWidget {
         String prefix = s.translationPrefix();
         showCover = s.toggle("show_cover", true).section(prefix + "section.look");
         coverSide = s.selection("cover_side", "right", "left", "right").requires(showCover);
-        width = s.slider("width", 180, 140, 320).step(5);
+        width = s.slider("width", 170, 140, 320).step(5);
         rounded = s.checkbox("rounded", true);
         background = s.color("background", 0xE6121212, true);
         minimize = s.toggle("minimize", true).section(prefix + "section.behavior");
