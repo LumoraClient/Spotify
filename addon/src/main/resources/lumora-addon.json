@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "id": "spotify",
+  "name": "Spotify",
+  "version": "${version}",
+  "description": "Zeigt den laufenden Spotify-Song mit Cover und Fortschritt im HUD und steuert die Wiedergabe",
+  "authors": ["Lumora"],
+  "api": "1.3.0",
+  "minecraft": ["*"],
+  "entrypoint": "dev.lumora.spotify.SpotifyAddon",
+  "depends": { "lumora": ">=1.3.0" },
+  "permissions": ["hud", "keybinds", "notifications", "tasks", "game"]
+}
