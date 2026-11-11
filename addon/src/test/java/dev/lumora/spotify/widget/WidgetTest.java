@@ -54,6 +54,22 @@ class WidgetTest {
     }
 
     @Test
+    void theProgressBarCanUseTheLumoraAccentColour() {
+        PlayerWidget w = configured(new PlayerWidget(service, game, () -> 0xFF3B82F6));
+        service.start();
+        source.play("Song", true, 30_000, 120_000, 10_000);
+        Fakes.Graphics spotifyGreen = new Fakes.Graphics();
+        w.render(spotifyGreen, context);
+        assertTrue(spotifyGreen.fills.stream().anyMatch(f -> f[4] == PlayerWidget.SPOTIFY_GREEN), "Spotify green by default");
+        w.lumoraAccent.set(true);
+        assertFalse(w.progress.isVisible(), "the own colour is hidden while the accent is used");
+        Fakes.Graphics accent = new Fakes.Graphics();
+        w.render(accent, context);
+        assertTrue(accent.fills.stream().anyMatch(f -> f[4] == 0xFF3B82F6), "the Lumora accent colour");
+        assertFalse(accent.fills.stream().anyMatch(f -> f[4] == PlayerWidget.SPOTIFY_GREEN));
+    }
+
+    @Test
     void clicksWithTheChatOpenControlSpotify() {
         PlayerWidget w = configured(new PlayerWidget(service, game));
         service.start();

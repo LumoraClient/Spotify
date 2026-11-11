@@ -78,7 +78,7 @@ public final class SpotifyAddon implements LumoraAddon {
             }
         });
 
-        context.widgets().register(new PlayerWidget(s, context.game()));
+        context.widgets().register(new PlayerWidget(s, context.game(), () -> context.theme().accent()));
         context.widgets().register(new TrackWidget(s));
         context.keybinds().register("play_pause", "spotify.key.play_pause", Keys.UNBOUND, s::togglePlayback);
         context.keybinds().register("next", "spotify.key.next", Keys.UNBOUND, s::next);

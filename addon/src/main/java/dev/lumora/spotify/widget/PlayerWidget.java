@@ -37,6 +37,8 @@ public final class PlayerWidget extends HudWidget {
     ColorSetting background;
     BooleanSetting minimize;
     BooleanSetting scroll;
+    /** Progress bar in the player's Lumora accent colour instead of its own colour (Lumora API 1.5). */
+    BooleanSetting lumoraAccent;
     ColorSetting progress;
     ColorSetting titleColor;
     ColorSetting artistColor;
@@ -44,10 +46,18 @@ public final class PlayerWidget extends HudWidget {
     private int barX0 = -1;
     private int barX1 = -1;
 
+    /** The player's Lumora accent colour (from the theme). */
+    private final java.util.function.IntSupplier themeAccent;
+
     public PlayerWidget(SpotifyService spotify, GameContext game) {
+        this(spotify, game, () -> SPOTIFY_GREEN);
+    }
+
+    public PlayerWidget(SpotifyService spotify, GameContext game, java.util.function.IntSupplier themeAccent) {
         super("player");
         this.spotify = spotify;
         this.game = game;
+        this.themeAccent = themeAccent;
     }
 
     @Override
@@ -71,7 +81,8 @@ public final class PlayerWidget extends HudWidget {
         background = s.color("background", 0xE6121212, true);
         minimize = s.toggle("minimize", true).section(prefix + "section.behavior");
         scroll = s.toggle("scroll", true);
-        progress = s.chroma("progress", SPOTIFY_GREEN, false).section(prefix + "section.colors");
+        lumoraAccent = s.toggle("lumora_accent", false).section(prefix + "section.colors");
+        progress = s.chroma("progress", SPOTIFY_GREEN, false).visibleWhen(() -> !lumoraAccent.get());
         titleColor = s.color("title_color", 0xFFFFFFFF, false);
         artistColor = s.color("artist_color", 0xFFB3B3B3, false);
     }
@@ -159,7 +170,7 @@ public final class PlayerWidget extends HudWidget {
                 g.fill(0, 0, l.width(), HEIGHT, bg);
             }
         }
-        int accent = progress.argbAt(now);
+        int accent = lumoraAccent.get() ? themeAccent.getAsInt() : progress.argbAt(now);
         if (l.cover()) {
             if (cover != null) {
                 Draw.cover(g, cover, l.coverX(), 0);

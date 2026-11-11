@@ -5,14 +5,21 @@ Bei offenem Chat kannst du die Wiedergabe steuern (vorheriger Song, Pause/Weiter
 Balken springt an die Stelle).
 
 Eine JAR läuft in allen Lumora-Versionen (Minecraft 1.8.9 bis 26.3), denn das Addon nutzt nur die öffentliche
-Lumora API 1.3.0 und keine Minecraft-Klassen.
+Lumora API (ab 1.5.0, Lumora-Client ab 0.3.31) und keine Minecraft-Klassen.
+
+## Neu in 1.0.1
+
+- **Lumora-Akzentfarbe:** Der Fortschrittsbalken kann deine Akzentfarbe aus dem Lumora-Hub (Themes) übernehmen –
+  Widget-Einstellungen → Farben → **Lumora-Akzentfarbe**. Ab Werk bleibt er Spotify-Grün.
+- Gebaut gegen die Lumora API 1.5.0.
 
 ## Funktionen
 
 - **HUD-Widget „Spotify“**: Cover (links oder rechts), Titel und Künstler. Lange Titel laufen durch.
   - Im Spiel ist es verkleinert: nur der Song und ein dünner Fortschrittsbalken.
   - Bei offenem Chat wird es groß: Steuerung, Zeiten und Balken erscheinen.
-  - Breite, Hintergrund, Ecken und Farben sind einstellbar, der Balken auch als Regenbogen.
+  - Breite, Hintergrund, Ecken und Farben sind einstellbar, der Balken auch als Regenbogen oder in deiner
+    Lumora-Akzentfarbe.
 - **HUD-Widget „Spotify-Song (Text)“**: Titel und Künstler als Text, solange Spotify spielt.
 - **Tastenbelegungen** für Wiedergabe/Pause, nächsten und vorherigen Song. Ab Werk sind sie nicht belegt.
 - **Hinweis bei neuem Song** (optional): ein kurzer Hinweis mit Titel und Künstler.
@@ -75,7 +82,7 @@ eigene Umsetzung für die Lumora API; es enthält keinen Code und keine Grafiken
 | `addon/src/main/java/dev/lumora/spotify/media` | Datenquellen je System, Song-Zustand, Cover |
 | `addon/src/main/java/dev/lumora/spotify/widget` | Die beiden HUD-Widgets |
 | `addon/src/main/resources/lumora-spotify/windows-media.ps1` | Hilfsskript für Windows |
-| `lumora-api/` | Öffentliche Lumora API 1.3.0 (nur zum Bauen, der Client bringt sie mit) |
+| `lumora-api/` | Öffentliche Lumora API 1.5.0 (nur zum Bauen, der Client bringt sie mit; das Addon braucht davon 1.5) |
 
 ## Lizenz
 

@@ -26,6 +26,8 @@
   "spotify.widget.player.scroll": "Lange Titel laufen lassen",
   "spotify.widget.player.scroll.description": "Zu lange Titel laufen durch, statt abgeschnitten zu werden",
   "spotify.widget.player.section.colors": "Farben",
+  "spotify.widget.player.lumora_accent": "Lumora-Akzentfarbe",
+  "spotify.widget.player.lumora_accent.description": "Fortschrittsbalken in deiner Akzentfarbe aus dem Lumora-Hub (Themes)",
   "spotify.widget.player.progress": "Fortschrittsbalken",
   "spotify.widget.player.title_color": "Titel",
   "spotify.widget.player.artist_color": "Künstler",

@@ -26,6 +26,8 @@
   "spotify.widget.player.scroll": "Scroll long titles",
   "spotify.widget.player.scroll.description": "Titles that are too long scroll instead of being cut",
   "spotify.widget.player.section.colors": "Colors",
+  "spotify.widget.player.lumora_accent": "Lumora accent colour",
+  "spotify.widget.player.lumora_accent.description": "Progress bar in your accent colour from the Lumora hub (Themes)",
   "spotify.widget.player.progress": "Progress bar",
   "spotify.widget.player.title_color": "Title",
   "spotify.widget.player.artist_color": "Artist",
