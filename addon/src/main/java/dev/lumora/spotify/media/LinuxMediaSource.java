@@ -41,8 +41,16 @@ public final class LinuxMediaSource extends PolledMediaSource {
         boolean playing = status.equals("Playing");
         long length = values.get("mpris:length") instanceof Long l ? l / 1000 : 0;
         long position = values.get("Position") instanceof Long l ? l / 1000 : -1;
+        // optional in MPRIS: players that cannot shuffle or loop leave them out
+        Boolean shuffle = values.get("Shuffle") instanceof Boolean b ? b : null;
+        String repeat = switch (text(values.get("LoopStatus"))) {
+            case "None" -> PlaybackState.REPEAT_OFF;
+            case "Track" -> PlaybackState.REPEAT_TRACK;
+            case "Playlist" -> PlaybackState.REPEAT_LIST;
+            default -> "";
+        };
         PlaybackState state = new PlaybackState(true, text(values.get("xesam:title")), text(values.get("xesam:artist")),
-                text(values.get("xesam:album")), playing, position, length, playing ? now : 0);
+                text(values.get("xesam:album")), playing, position, length, playing ? now : 0, shuffle, repeat);
         String art = text(values.get("mpris:artUrl"));
         return new Reading(state, art.startsWith("https://") ? art : "", text(values.get("mpris:trackid")));
     }
@@ -122,5 +130,20 @@ public final class LinuxMediaSource extends PolledMediaSource {
             return null;
         }
         return call(PLAYER + ".SetPosition", "objpath:" + id, "int64:" + millis * 1000);
+    }
+
+    @Override
+    List<String> shuffleLine(boolean on) {
+        return call("org.freedesktop.DBus.Properties.Set", "string:" + PLAYER, "string:Shuffle", "variant:boolean:" + on);
+    }
+
+    @Override
+    List<String> repeatLine(String mode) {
+        String loop = switch (mode) {
+            case PlaybackState.REPEAT_TRACK -> "Track";
+            case PlaybackState.REPEAT_LIST -> "Playlist";
+            default -> "None";
+        };
+        return call("org.freedesktop.DBus.Properties.Set", "string:" + PLAYER, "string:LoopStatus", "variant:string:" + loop);
     }
 }

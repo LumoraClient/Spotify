@@ -121,6 +121,26 @@ abstract class PolledMediaSource implements MediaSource {
         run(seekLine(Math.max(0, millis)));
     }
 
+    /** Command line that switches shuffle, {@code null} if this system cannot. */
+    List<String> shuffleLine(boolean on) {
+        return null;
+    }
+
+    /** Command line that sets the repeat mode, {@code null} if this system cannot. */
+    List<String> repeatLine(String mode) {
+        return null;
+    }
+
+    @Override
+    public void shuffle(boolean on) {
+        run(shuffleLine(on));
+    }
+
+    @Override
+    public void repeat(String mode) {
+        run(repeatLine(mode));
+    }
+
     @Override
     public void retry() {
         nextPoll = 0;

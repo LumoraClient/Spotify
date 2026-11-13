@@ -50,7 +50,94 @@ final class Draw {
             "..##...##.",
     };
 
+    static final String[] SHUFFLE = {
+            "......#.",
+            "##..####",
+            "..#.#.#.",
+            "...#....",
+            "...#....",
+            "..#.#.#.",
+            "##..####",
+            "......#.",
+    };
+    static final String[] REPEAT = {
+            "..#.....",
+            ".######.",
+            "..#....#",
+            "#......#",
+            "#......#",
+            "#....#..",
+            ".######.",
+            ".....#..",
+    };
+    /** The three bars of the Spotify mark, drawn dark on a green dot of 9 x 9 pixels. */
+    static final String[] LOGO_BARS = {
+            ".........",
+            ".........",
+            "..#####..",
+            ".#.....#.",
+            "..####...",
+            "..#...#..",
+            "...###...",
+            ".........",
+            ".........",
+    };
+
     private Draw() {
+    }
+
+    /** Spotify mark: green dot with the three bars. */
+    static void logo(HudGraphics g, int x, int y, int alpha) {
+        int green = (alpha << 24) | 0x1ED760;
+        g.roundedRect(x, y, 9, 9, 4, green);
+        icon(g, LOGO_BARS, x, y, 1, (alpha << 24) | 0x0E0E0E);
+    }
+
+    /** Filled circle of diameter {@code d} with its top left corner at (x, y). */
+    static void circle(HudGraphics g, int x, int y, int d, int color) {
+        if (d > 0) {
+            g.roundedRect(x, y, d, d, d / 2, color);
+        }
+    }
+
+    /** One pixel wide outline of a rounded rectangle (nothing inside, so it also works on see-through fills). */
+    static void ring(HudGraphics g, int x, int y, int w, int h, int radius, int color) {
+        int r = Math.max(0, Math.min(radius, Math.min(w, h) / 2));
+        if (w <= 0 || h <= 0) {
+            return;
+        }
+        g.fill(x + r, y, x + w - r, y + 1, color);
+        g.fill(x + r, y + h - 1, x + w - r, y + h, color);
+        g.fill(x, y + r, x + 1, y + h - r, color);
+        g.fill(x + w - 1, y + r, x + w, y + h - r, color);
+        // corner rows: each one from its own edge to the edge of the row above (row 0: to the straight top line),
+        // so the arc has no gaps; same insets as HudGraphics.roundedRect
+        int above = r;
+        for (int i = 0; i < r; i++) {
+            int d = r - i;
+            int inset = (int) Math.ceil(r - Math.sqrt(r * r - d * d));
+            int to = Math.max(inset + 1, above);
+            g.fill(x + inset, y + i, x + to, y + i + 1, color);
+            g.fill(x + w - to, y + i, x + w - inset, y + i + 1, color);
+            g.fill(x + inset, y + h - i - 1, x + to, y + h - i, color);
+            g.fill(x + w - to, y + h - i - 1, x + w - inset, y + h - i, color);
+            above = inset;
+        }
+    }
+
+    /** Mixes two ARGB colours (t = 0: a, t = 1: b). */
+    static int mix(int a, int b, float t) {
+        float k = Math.max(0f, Math.min(1f, t));
+        int aa = a >>> 24, ar = (a >> 16) & 0xFF, ag = (a >> 8) & 0xFF, ab = a & 0xFF;
+        int ba = b >>> 24, br = (b >> 16) & 0xFF, bg = (b >> 8) & 0xFF, bb = b & 0xFF;
+        return Math.round(aa + (ba - aa) * k) << 24 | Math.round(ar + (br - ar) * k) << 16
+                | Math.round(ag + (bg - ag) * k) << 8 | Math.round(ab + (bb - ab) * k);
+    }
+
+    /** The colour with its alpha multiplied by {@code factor}. */
+    static int fade(int argb, float factor) {
+        int a = Math.round((argb >>> 24) * Math.max(0f, Math.min(1f, factor)));
+        return a << 24 | (argb & 0xFFFFFF);
     }
 
     static String[] mirror(String[] icon) {
@@ -80,12 +167,14 @@ final class Draw {
         }
     }
 
-    /** The cover, one GUI pixel per cell. */
+    /** The cover, one GUI pixel per cell (cells with alpha below 255 blend, e.g. rounded corners). */
     static void cover(HudGraphics g, Cover cover, int x, int y) {
         for (int row = 0; row < cover.size(); row++) {
             int[] runs = cover.row(row);
             for (int i = 0; i < runs.length; i += 3) {
-                g.fill(x + runs[i], y + row, x + runs[i] + runs[i + 1], y + row + 1, runs[i + 2]);
+                if ((runs[i + 2] >>> 24) != 0) {
+                    g.fill(x + runs[i], y + row, x + runs[i] + runs[i + 1], y + row + 1, runs[i + 2]);
+                }
             }
         }
     }

@@ -12,9 +12,14 @@ package dev.lumora.spotify.media;
  * @param position   position in milliseconds at {@code positionAt}, -1 if unknown
  * @param length     track length in milliseconds, 0 if unknown
  * @param positionAt local wall clock ({@link System#currentTimeMillis()}) at which {@code position} was valid
+ * @param shuffle    shuffle on or off, {@code null} if the app does not say (or cannot shuffle from outside)
+ * @param repeat     {@link #REPEAT_OFF}, {@link #REPEAT_TRACK}, {@link #REPEAT_LIST}, or "" if the app does not say
  */
 public record PlaybackState(boolean connected, String title, String artist, String album, boolean playing,
-                            long position, long length, long positionAt) {
+                            long position, long length, long positionAt, Boolean shuffle, String repeat) {
+    public static final String REPEAT_OFF = "none";
+    public static final String REPEAT_TRACK = "track";
+    public static final String REPEAT_LIST = "list";
     public static final PlaybackState DISCONNECTED = new PlaybackState(false, "", "", "", false, -1, 0, 0);
 
     public PlaybackState {
@@ -22,6 +27,37 @@ public record PlaybackState(boolean connected, String title, String artist, Stri
         artist = artist == null ? "" : artist.trim();
         album = album == null ? "" : album.trim();
         length = Math.max(0, length);
+        repeat = REPEAT_OFF.equals(repeat) || REPEAT_TRACK.equals(repeat) || REPEAT_LIST.equals(repeat) ? repeat : "";
+    }
+
+    /** Without shuffle and repeat information. */
+    public PlaybackState(boolean connected, String title, String artist, String album, boolean playing, long position,
+                         long length, long positionAt) {
+        this(connected, title, artist, album, playing, position, length, positionAt, null, "");
+    }
+
+    /** The app reports shuffle (and can switch it from outside). */
+    public boolean knowsShuffle() {
+        return shuffle != null;
+    }
+
+    /** The app reports the repeat mode. */
+    public boolean knowsRepeat() {
+        return !repeat.isEmpty();
+    }
+
+    /** Copy with shuffle and repeat. */
+    public PlaybackState withModes(Boolean shuffle, String repeat) {
+        return new PlaybackState(connected, title, artist, album, playing, position, length, positionAt, shuffle, repeat);
+    }
+
+    /** Next repeat mode after a click: off, list, track, off. */
+    public static String nextRepeat(String repeat) {
+        return switch (repeat) {
+            case REPEAT_LIST -> REPEAT_TRACK;
+            case REPEAT_TRACK -> REPEAT_OFF;
+            default -> REPEAT_LIST;
+        };
     }
 
     /** Spotify runs and plays (or paused) a known track. */
@@ -63,7 +99,7 @@ public record PlaybackState(boolean connected, String title, String artist, Stri
             return this;
         }
         return new PlaybackState(connected, title, artist, album, playing, hasPosition() ? position(now) : position,
-                length, now);
+                length, now, shuffle, repeat);
     }
 
     /** {@code m:ss} for a time in milliseconds. */

@@ -1,5 +1,6 @@
 package dev.lumora.spotify;
 
+import dev.lumora.spotify.media.Artwork;
 import dev.lumora.spotify.media.Cover;
 import dev.lumora.spotify.media.MediaSource;
 import dev.lumora.spotify.media.PlaybackState;
@@ -24,16 +25,24 @@ public final class SpotifyService implements MediaSource.Listener {
     private final Executor background;
     private final Executor clientThread;
     private final Consumer<String> log;
-    private final Map<String, Cover> covers = new LinkedHashMap<>(16, 0.75f, true) {
+    private final Map<String, Artwork> covers = new LinkedHashMap<>(16, 0.75f, true) {
         @Override
-        protected boolean removeEldestEntry(Map.Entry<String, Cover> eldest) {
+        protected boolean removeEldestEntry(Map.Entry<String, Artwork> eldest) {
             return size() > CACHE;
         }
     };
     private Consumer<PlaybackState> trackListener = s -> { };
     private MediaSource source;
     private PlaybackState state = PlaybackState.DISCONNECTED;
-    private Cover cover;
+    private Artwork artwork;
+    /** Loudness of Spotify (0..1) as last measured, and when. */
+    private float peak;
+    private float smoothed;
+    private long peakAt;
+    private long loudAt;
+    /** When a widget last asked for the loudness (the meter runs only while one does). */
+    private long levelWantedAt = Long.MIN_VALUE / 2;
+    private boolean meterOn;
     private long clock;
     /** After a click the app needs a moment; until then its old state is not shown again. */
     private long holdUntil;
@@ -76,7 +85,8 @@ public final class SpotifyService implements MediaSource.Listener {
             s.close();
         }
         state = PlaybackState.DISCONNECTED;
-        cover = null;
+        artwork = null;
+        meterOn = false;
     }
 
     public void tick(long now) {
@@ -84,6 +94,11 @@ public final class SpotifyService implements MediaSource.Listener {
         MediaSource s = source;
         if (s != null) {
             s.poll(now);
+            boolean want = now - levelWantedAt < 1500 && state.hasTrack();
+            if (want != meterOn) {
+                meterOn = want;
+                s.meter(want);
+            }
         }
     }
 
@@ -91,9 +106,15 @@ public final class SpotifyService implements MediaSource.Listener {
         return state;
     }
 
-    /** Cover of the current track, {@code null} while none is known. */
+    /** Cover of the current track as cells of one GUI pixel ({@link #COVER_SIZE}), {@code null} while none is known. */
     public Cover cover() {
-        return cover;
+        Artwork a = artwork;
+        return a == null ? null : a.grid(COVER_SIZE);
+    }
+
+    /** Cover of the current track in full size, {@code null} while none is known. */
+    public Artwork artwork() {
+        return artwork;
     }
 
     @Override
@@ -107,7 +128,7 @@ public final class SpotifyService implements MediaSource.Listener {
         }
         state = next;
         if (!next.sameTrack(previous) || !next.hasTrack()) {
-            cover = next.hasTrack() ? covers.get(next.trackKey()) : null;
+            artwork = next.hasTrack() ? covers.get(next.trackKey()) : null;
             if (next.hasTrack()) {
                 trackListener.accept(next);
             }
@@ -117,7 +138,7 @@ public final class SpotifyService implements MediaSource.Listener {
     @Override
     public void cover(String trackKey, byte[] image) {
         background.execute(() -> {
-            Cover decoded = Cover.decode(image, COVER_SIZE);
+            Artwork decoded = Artwork.decode(image);
             clientThread.execute(() -> {
                 if (decoded == null) {
                     log.accept("could not read the cover picture");
@@ -125,7 +146,7 @@ public final class SpotifyService implements MediaSource.Listener {
                 }
                 covers.put(trackKey, decoded);
                 if (state.hasTrack() && state.trackKey().equals(trackKey)) {
-                    cover = decoded;
+                    artwork = decoded;
                 }
             });
         });
@@ -134,6 +155,60 @@ public final class SpotifyService implements MediaSource.Listener {
     @Override
     public void problem(String message) {
         log.accept(message);
+    }
+
+    @Override
+    public void level(float value) {
+        long now = clock();
+        peak = Math.max(0f, Math.min(1f, value));
+        peakAt = now;
+        if (peak > 0.01f) {
+            loudAt = now;
+        }
+        // quick up, slow down (like a level meter)
+        smoothed = peak > smoothed ? peak : smoothed * 0.82f + peak * 0.18f;
+    }
+
+    /** A widget shows the visualizer: keeps the meter running for another moment. */
+    public void wantLevel(long now) {
+        levelWantedAt = now;
+    }
+
+    /**
+     * Spotify's loudness 0..1 at {@code now} if it is really measured (Windows, Spotify plays on the default sound
+     * device and is not silent), else -1: then the visualizer moves on its own.
+     */
+    public float level(long now) {
+        MediaSource s = source;
+        if (s == null || !s.canMeter() || !state.playing() || now - peakAt > 500 || now - loudAt > 2500) {
+            return -1f;
+        }
+        return smoothed;
+    }
+
+    /** Switches shuffle (only if the app reports it). */
+    public void toggleShuffle() {
+        MediaSource s = source;
+        if (s != null && state.knowsShuffle()) {
+            boolean on = !state.shuffle();
+            state = state.withModes(on, state.repeat());
+            hold();
+            s.shuffle(on);
+        }
+    }
+
+    /** Next repeat mode: off, whole list, this song, off (without the song step where the app cannot). */
+    public void cycleRepeat() {
+        MediaSource s = source;
+        if (s != null && state.knowsRepeat()) {
+            String next = PlaybackState.nextRepeat(state.repeat());
+            if (next.equals(PlaybackState.REPEAT_TRACK) && !s.repeatsTrack()) {
+                next = PlaybackState.REPEAT_OFF;
+            }
+            state = state.withModes(state.shuffle(), next);
+            hold();
+            s.repeat(next);
+        }
     }
 
     public void togglePlayback() {
@@ -168,7 +243,7 @@ public final class SpotifyService implements MediaSource.Listener {
         long target = (long) (Math.max(0f, Math.min(1f, fraction)) * state.length());
         long now = clock();
         state = new PlaybackState(true, state.title(), state.artist(), state.album(), state.playing(), target,
-                state.length(), state.playing() ? now : 0);
+                state.length(), state.playing() ? now : 0, state.shuffle(), state.repeat());
         hold();
         s.seek(target);
     }

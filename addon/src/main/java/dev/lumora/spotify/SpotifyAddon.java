@@ -7,6 +7,8 @@ import dev.lumora.api.config.BooleanSetting;
 import dev.lumora.api.config.SettingsGroup;
 import dev.lumora.api.event.client.ClientStoppingEvent;
 import dev.lumora.api.input.Keys;
+import dev.lumora.api.render.DynamicTextures;
+import dev.lumora.api.render.TextureRef;
 import dev.lumora.api.task.TaskScheduler;
 import dev.lumora.spotify.media.Cover;
 import dev.lumora.spotify.media.LinuxMediaSource;
@@ -14,6 +16,7 @@ import dev.lumora.spotify.media.MacMediaSource;
 import dev.lumora.spotify.media.MediaSource;
 import dev.lumora.spotify.media.ProcessRunner;
 import dev.lumora.spotify.media.WindowsMediaSource;
+import dev.lumora.spotify.widget.CoverTextures;
 import dev.lumora.spotify.widget.PlayerWidget;
 import dev.lumora.spotify.widget.TrackWidget;
 
@@ -78,11 +81,13 @@ public final class SpotifyAddon implements LumoraAddon {
             }
         });
 
-        context.widgets().register(new PlayerWidget(s, context.game(), () -> context.theme().accent()));
+        context.widgets().register(new PlayerWidget(s, context.game(), () -> context.theme().accent(), textures(context)));
         context.widgets().register(new TrackWidget(s));
         context.keybinds().register("play_pause", "spotify.key.play_pause", Keys.UNBOUND, s::togglePlayback);
         context.keybinds().register("next", "spotify.key.next", Keys.UNBOUND, s::next);
         context.keybinds().register("previous", "spotify.key.previous", Keys.UNBOUND, s::previous);
+        context.keybinds().register("shuffle", "spotify.key.shuffle", Keys.UNBOUND, s::toggleShuffle);
+        context.keybinds().register("repeat", "spotify.key.repeat", Keys.UNBOUND, s::cycleRepeat);
         tasks.repeat(1, () -> s.tick(System.currentTimeMillis()));
         context.events().subscribe(ClientStoppingEvent.class, e -> s.stop());
 
@@ -96,6 +101,33 @@ public final class SpotifyAddon implements LumoraAddon {
         if (enabled.get()) {
             s.start();
         }
+    }
+
+    /**
+     * Runtime textures for the sharp cover (Lumora API 1.8). An older Lumora has no {@code textures()}: then the cover
+     * is drawn as cells, everything else works the same.
+     */
+    static CoverTextures textures(AddonContext context) {
+        DynamicTextures t;
+        try {
+            t = context.textures();
+        } catch (UnsupportedOperationException | LinkageError e) {
+            return CoverTextures.NONE;
+        }
+        if (t == null) {
+            return CoverTextures.NONE;
+        }
+        return new CoverTextures() {
+            @Override
+            public TextureRef upload(String name, int width, int height, int[] argb) {
+                return t.upload(name, width, height, argb);
+            }
+
+            @Override
+            public void release(String name) {
+                t.release(name);
+            }
+        };
     }
 
     @Override

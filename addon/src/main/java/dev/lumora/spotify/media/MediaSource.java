@@ -24,6 +24,13 @@ public interface MediaSource {
 
         /** Something went wrong (for the log); the source keeps trying. */
         void problem(String message);
+
+        /**
+         * Current loudness of Spotify's own sound, 0..1 (peak of the last moment), while the meter is on. Only sources
+         * that can measure it call this (Windows: the audio session meter).
+         */
+        default void level(float peak) {
+        }
     }
 
     /** Starts watching Spotify. */
@@ -36,6 +43,31 @@ public interface MediaSource {
 
     /** Jumps to the position (milliseconds) in the current track. */
     void seek(long millis);
+
+    /** Switches shuffle on or off (if the app allows it from outside). */
+    default void shuffle(boolean on) {
+    }
+
+    /** Sets the repeat mode ({@link PlaybackState#REPEAT_OFF}, {@link PlaybackState#REPEAT_TRACK}, {@link PlaybackState#REPEAT_LIST}). */
+    default void repeat(String mode) {
+    }
+
+    /**
+     * Starts or stops measuring Spotify's loudness for the visualizer ({@link Listener#level}); off by default, as it
+     * costs a little time. Sources that cannot measure ignore it.
+     */
+    default void meter(boolean on) {
+    }
+
+    /** Whether the app can repeat a single track (else repeat is only on or off, shown as repeating the list). */
+    default boolean repeatsTrack() {
+        return true;
+    }
+
+    /** Whether this source can measure the loudness at all. */
+    default boolean canMeter() {
+        return false;
+    }
 
     /** Connect again right away (e.g. after the user clicked "retry"). */
     void retry();

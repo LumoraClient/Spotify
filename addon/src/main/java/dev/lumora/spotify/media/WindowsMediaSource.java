@@ -25,6 +25,11 @@ public final class WindowsMediaSource implements MediaSource {
     static final String SCRIPT_RESOURCE = "/lumora-spotify/windows-media.ps1";
     /** Waiting times before the helper is started again after it ended (milliseconds). */
     static final long[] RESTART_DELAYS = {2_000, 5_000, 15_000, 30_000, 60_000};
+    /**
+     * The helper writes at least every 5 seconds; after this long without a line it hangs (e.g. the media controls of
+     * Windows stopped answering) and is started again, so the widget never freezes on an old song.
+     */
+    static final long SILENCE_MILLIS = 15_000;
 
     private final Path script;
     private final Executor background;
@@ -39,6 +44,9 @@ public final class WindowsMediaSource implements MediaSource {
     private long restartAt;
     private PlaybackState last = PlaybackState.DISCONNECTED;
     private String lastProblem;
+    private long lastLineAt;
+    private boolean meterWanted;
+    private boolean meterAvailable;
 
     /**
      * @param script       where the helper script is written (inside the game's config folder)
@@ -71,10 +79,18 @@ public final class WindowsMediaSource implements MediaSource {
         }
         try {
             for (String line : lines.read()) {
+                lastLineAt = now;
                 handle(line, now);
             }
         } catch (IOException e) {
             problem("reading the media helper failed: " + e.getMessage());
+        }
+        if (lastLineAt == 0) {
+            lastLineAt = now;
+        }
+        if (p.isAlive() && now - lastLineAt > SILENCE_MILLIS) {
+            ended(now, "media helper did not answer for " + SILENCE_MILLIS / 1000 + " s, starting it again");
+            return;
         }
         if (!p.isAlive()) {
             try {
@@ -111,13 +127,23 @@ public final class WindowsMediaSource implements MediaSource {
                     process = result;
                     lines = new LineBuffer(result.getInputStream());
                     commands = result.getOutputStream();
+                    lastLineAt = 0;
+                    if (meterWanted) {
+                        send("meter on");
+                    }
                 }
             });
         });
     }
 
+    /** Another helper command instead of PowerShell (tests). */
+    List<String> testCommand;
+
     /** PowerShell of the system folder (not from PATH), hidden, without profile, only for this one script. */
     List<String> command() {
+        if (testCommand != null) {
+            return testCommand;
+        }
         String root = System.getenv("SystemRoot");
         String exe = root == null || root.isEmpty() ? "powershell.exe"
                 : Path.of(root, "System32", "WindowsPowerShell", "v1.0", "powershell.exe").toString();
@@ -144,6 +170,15 @@ public final class WindowsMediaSource implements MediaSource {
 
     void handle(String line, long now) {
         String trimmed = line.trim();
+        if (trimmed.startsWith("L ")) {
+            // loudness of Spotify's audio session, 0..1000
+            try {
+                listener.level(Math.max(0, Math.min(1000, Integer.parseInt(trimmed.substring(2).trim()))) / 1000f);
+            } catch (NumberFormatException ignored) {
+                // a broken line: the next one comes in 50 ms
+            }
+            return;
+        }
         if (!trimmed.startsWith("{")) {
             if (!trimmed.isEmpty()) {
                 problem("media helper: " + trimmed);
@@ -162,6 +197,10 @@ public final class WindowsMediaSource implements MediaSource {
             return;
         }
         failures = 0;
+        if (o.has("meter") && !o.has("connected")) {
+            meterAvailable = bool(o, "meter");
+            return;
+        }
         if (o.has("error")) {
             problem("media helper: " + string(o, "error"));
         }
@@ -191,8 +230,11 @@ public final class WindowsMediaSource implements MediaSource {
         // while playing the helper says when the position was valid (else the moment of arrival); paused the
         // position stands still and the time does not matter (0 keeps repeated lines equal)
         long positionAt = !playing ? 0 : updated > 0 && updated <= now + 1000 ? updated : now;
+        JsonElement shuffle = o.get("shuffle");
+        Boolean shuffleOn = shuffle != null && shuffle.isJsonPrimitive() && shuffle.getAsJsonPrimitive().isBoolean()
+                ? shuffle.getAsBoolean() : null;
         return new PlaybackState(true, string(o, "title"), string(o, "artist"), string(o, "album"), playing,
-                number(o, "position", -1), number(o, "length", 0), positionAt);
+                number(o, "position", -1), number(o, "length", 0), positionAt, shuffleOn, string(o, "repeat"));
     }
 
     private static String string(JsonObject o, String key) {
@@ -266,6 +308,31 @@ public final class WindowsMediaSource implements MediaSource {
     @Override
     public void seek(long millis) {
         send("seek " + Math.max(0, millis));
+    }
+
+    @Override
+    public void shuffle(boolean on) {
+        send(on ? "shuffle on" : "shuffle off");
+    }
+
+    @Override
+    public void repeat(String mode) {
+        if (PlaybackState.REPEAT_OFF.equals(mode) || PlaybackState.REPEAT_TRACK.equals(mode) || PlaybackState.REPEAT_LIST.equals(mode)) {
+            send("repeat " + mode);
+        }
+    }
+
+    @Override
+    public void meter(boolean on) {
+        if (on != meterWanted) {
+            meterWanted = on;
+            send(on ? "meter on" : "meter off");
+        }
+    }
+
+    @Override
+    public boolean canMeter() {
+        return meterAvailable;
     }
 
     @Override

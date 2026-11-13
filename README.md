@@ -5,7 +5,30 @@ Bei offenem Chat kannst du die Wiedergabe steuern (vorheriger Song, Pause/Weiter
 Balken springt an die Stelle).
 
 Eine JAR läuft in allen Lumora-Versionen (Minecraft 1.8.9 bis 26.3), denn das Addon nutzt nur die öffentliche
-Lumora API (ab 1.5.0, Lumora-Client ab 0.3.31) und keine Minecraft-Klassen.
+Lumora API (ab 1.5.0, Lumora-Client ab 0.3.31; das scharfe Cover braucht API 1.8) und keine Minecraft-Klassen.
+
+## Neu in 1.1.0
+
+Ein komplett neues Player-Widget – alles ohne Login, alles über die Mediensteuerung deines Systems:
+
+- **Acht Layouts:** Modern (neu ab Werk), Dynamic Island, Glas, Visualizer, Minimal, Vinyl, Micro und Klassisch
+  (das Aussehen von 1.0).
+- **Alles einzeln schaltbar:** Titel, Künstler, Album, Zeit und Länge, Wiedergabe/Pause, Vorheriger/Nächster,
+  Zufallswiedergabe, Wiederholen, Spotify-Logo, Fortschrittsbalken.
+- **Zufallswiedergabe und Wiederholen** anzeigen und per Klick oder Taste umschalten (Wiederholen: aus → Liste →
+  Song; auf macOS nur an/aus).
+- **Album-Farben:** Die Akzentfarbe kommt aus dem Cover und gleitet beim Songwechsel weich zur neuen Farbe. Sie färbt
+  Fortschrittsbalken, Visualizer, Rahmen und Glow. Alternativ Spotify-Grün, Lumora-Akzent oder eine eigene Farbe.
+- **Visualizer:** Balken, die mit der Musik gehen. Unter Windows folgen sie der echten Lautstärke von Spotify
+  (Pegelmesser der Windows-Audiositzung, wie im Lautstärkemixer); sonst bewegen sie sich von selbst.
+- **Animationen:** Das Cover dreht sich beim Songwechsel, die Schallplatte (Vinyl) dreht sich, solange Musik läuft.
+  Alles lässt sich abschalten.
+- **Glas-Hintergrund, Glow** (mit Stärke), **Deckkraft** und **Ecken** einstellbar.
+- **Scharfes Cover:** Auf Lumora mit API 1.8 (Lumora-Client ab 0.3.40) wird das Cover als echtes Bild gezeichnet;
+  auf älteren Versionen wie bisher als Raster.
+- **Hängt nicht mehr:** Antwortet das Hilfsskript 15 Sekunden lang nicht, startet das Addon es neu; das Skript baut
+  seine Verbindung zur Mediensteuerung alle 10 Minuten frisch auf.
+- Neue Tastenbelegungen für Zufallswiedergabe und Wiederholen.
 
 ## Neu in 1.0.1
 
@@ -15,13 +38,11 @@ Lumora API (ab 1.5.0, Lumora-Client ab 0.3.31) und keine Minecraft-Klassen.
 
 ## Funktionen
 
-- **HUD-Widget „Spotify“**: Cover (links oder rechts), Titel und Künstler. Lange Titel laufen durch.
-  - Im Spiel ist es verkleinert: nur der Song und ein dünner Fortschrittsbalken.
-  - Bei offenem Chat wird es groß: Steuerung, Zeiten und Balken erscheinen.
-  - Breite, Hintergrund, Ecken und Farben sind einstellbar, der Balken auch als Regenbogen oder in deiner
-    Lumora-Akzentfarbe.
+- **HUD-Widget „Spotify“** in acht Layouts (siehe oben): Cover, Titel, Künstler, Album, Steuerung, Fortschritt,
+  Visualizer. Lange Titel laufen durch. Ab Werk erscheinen die Knöpfe, wenn der Chat offen ist (abschaltbar).
+  Breite, Hintergrund, Deckkraft, Ecken, Glas, Glow und Farben sind einstellbar.
 - **HUD-Widget „Spotify-Song (Text)“**: Titel und Künstler als Text, solange Spotify spielt.
-- **Tastenbelegungen** für Wiedergabe/Pause, nächsten und vorherigen Song. Ab Werk sind sie nicht belegt.
+- **Tastenbelegungen** für Wiedergabe/Pause, nächsten und vorherigen Song, Zufallswiedergabe und Wiederholen. Ab Werk sind sie nicht belegt.
 - **Hinweis bei neuem Song** (optional): ein kurzer Hinweis mit Titel und Künstler.
 - Ein- und ausschaltbar über die Einstellung **Mit Spotify verbinden**.
 
@@ -32,13 +53,17 @@ Betriebssystem für Mediaplayer anbietet:
 
 | System | Quelle |
 |---|---|
-| Windows 10/11 | Windows-Mediensteuerung (`GlobalSystemMediaTransportControlsSessionManager`, dieselben Daten wie im Lautstärke-Popup). Ein verstecktes PowerShell-Skript (`windows-media.ps1`, im Addon enthalten) liest sie und nimmt die Steuerbefehle an. Es beendet sich, sobald das Spiel geschlossen wird. |
-| macOS | AppleScript-Schnittstelle der Spotify-App (`osascript`). Das Skript prüft zuerst, ob Spotify läuft, und startet die App nie selbst. |
-| Linux | MPRIS über D-Bus (`dbus-send`), die Standardschnittstelle für Mediaplayer. |
+| Windows 10/11 | Windows-Mediensteuerung (`GlobalSystemMediaTransportControlsSessionManager`, dieselben Daten wie im Lautstärke-Popup), auch Zufallswiedergabe und Wiederholen. Ein verstecktes PowerShell-Skript (`windows-media.ps1`, im Addon enthalten) liest sie und nimmt die Steuerbefehle an. Es beendet sich, sobald das Spiel geschlossen wird. |
+| macOS | AppleScript-Schnittstelle der Spotify-App (`osascript`), auch `shuffling` und `repeating`. Das Skript prüft zuerst, ob Spotify läuft, und startet die App nie selbst. |
+| Linux | MPRIS über D-Bus (`dbus-send`), die Standardschnittstelle für Mediaplayer, auch `Shuffle` und `LoopStatus`, sofern Spotify sie meldet. |
 
 Unter Windows kommt das Cover direkt aus der Mediensteuerung. Unter macOS und Linux lädt das Addon das Bild von der
-Adresse, die Spotify selbst angibt (nur `https`). Weil die Lumora API Texturen nur aus Ressourcenpaketen zeichnet,
-wird das Cover auf 34 × 34 Punkte verkleinert und als Raster gezeichnet.
+Adresse, die Spotify selbst angibt (nur `https`). Ab Lumora-API 1.8 wird das Cover als Bild (128 × 128) gezeichnet,
+auf älteren Versionen als Raster aus farbigen Punkten.
+
+Der Visualizer liest unter Windows nur den Pegel der Audiositzung von Spotify (Windows Core Audio, derselbe Wert wie
+der Balken im Lautstärkemixer), solange er angezeigt wird. Spielt Spotify auf einem anderen Ausgabegerät oder ist
+stumm, bewegen sich die Balken von selbst.
 
 ## Installation
 
@@ -80,9 +105,9 @@ eigene Umsetzung für die Lumora API; es enthält keinen Code und keine Grafiken
 | Ordner | Inhalt |
 |---|---|
 | `addon/src/main/java/dev/lumora/spotify/media` | Datenquellen je System, Song-Zustand, Cover |
-| `addon/src/main/java/dev/lumora/spotify/widget` | Die beiden HUD-Widgets |
+| `addon/src/main/java/dev/lumora/spotify/widget` | Die beiden HUD-Widgets, Layouts, Cover-Zeichner, Visualizer |
 | `addon/src/main/resources/lumora-spotify/windows-media.ps1` | Hilfsskript für Windows |
-| `lumora-api/` | Öffentliche Lumora API 1.5.0 (nur zum Bauen, der Client bringt sie mit; das Addon braucht davon 1.5) |
+| `lumora-api/` | Öffentliche Lumora API 1.8.0 (nur zum Bauen, der Client bringt sie mit; das Addon braucht davon 1.5, das scharfe Cover 1.8) |
 
 ## Lizenz
 

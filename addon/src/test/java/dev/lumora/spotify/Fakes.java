@@ -23,6 +23,7 @@ public final class Fakes {
     public static final class Graphics implements HudGraphics {
         public final List<String> texts = new ArrayList<>();
         public final List<int[]> fills = new ArrayList<>();
+        public final List<TextureRef> textures = new ArrayList<>();
         public int depth;
         public int scissors;
 
@@ -49,6 +50,7 @@ public final class Fakes {
         @Override
         public void texture(TextureRef texture, int x, int y, int width, int height, float u, float v,
                             int regionWidth, int regionHeight, int textureWidth, int textureHeight) {
+            textures.add(texture);
         }
 
         @Override
@@ -134,16 +136,30 @@ public final class Fakes {
         public Listener listener;
         public boolean closed;
         public int retries;
+        public boolean meterOn;
+        public boolean canMeter;
+        public boolean repeatsTrack = true;
 
         @Override public void start(Listener listener) { this.listener = listener; }
         @Override public void poll(long now) { }
         @Override public void command(Command command) { sent.add(command.name()); }
         @Override public void seek(long millis) { sent.add("SEEK " + millis); }
         @Override public void retry() { retries++; }
+        @Override public void shuffle(boolean on) { sent.add("SHUFFLE " + on); }
+        @Override public void repeat(String mode) { sent.add("REPEAT " + mode); }
+        @Override public void meter(boolean on) { meterOn = on; }
+        @Override public boolean canMeter() { return canMeter; }
+        @Override public boolean repeatsTrack() { return repeatsTrack; }
         @Override public void close() { closed = true; }
 
         public void play(String title, boolean playing, long position, long length, long at) {
             listener.state(new PlaybackState(true, title, "Artist", "Album", playing, position, length, playing ? at : 0));
+        }
+
+        /** A state with shuffle and repeat reported. */
+        public void playWithModes(String title, boolean playing, Boolean shuffle, String repeat) {
+            listener.state(new PlaybackState(true, title, "Artist", "Album", playing, 30_000, 120_000, playing ? 10_000 : 0,
+                    shuffle, repeat));
         }
     }
 }
