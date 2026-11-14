@@ -7,6 +7,12 @@ Balken springt an die Stelle).
 Eine JAR läuft in allen Lumora-Versionen (Minecraft 1.8.9 bis 26.3), denn das Addon nutzt nur die öffentliche
 Lumora API (ab 1.5.0, Lumora-Client ab 0.3.31; das scharfe Cover braucht API 1.8) und keine Minecraft-Klassen.
 
+## Neu in 1.1.1
+
+- **Einstellungen aufgeräumt:** Das Player-Widget hat die Abschnitte Layout (mit Spotify-Logo), Song-Infos (mit
+  Fortschrittsbalken), Steuerung, Farben, Hintergrund (Glas, Hintergrund, Deckkraft, Ecken), Effekte und Verhalten.
+  „Mit Spotify verbinden“ und „Hinweis bei neuem Song“ stehen zusammen unter Allgemein. Alle Werte bleiben erhalten.
+
 ## Neu in 1.1.0
 
 Ein komplett neues Player-Widget – alles ohne Login, alles über die Mediensteuerung deines Systems:

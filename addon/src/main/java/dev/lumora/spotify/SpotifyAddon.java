@@ -37,8 +37,8 @@ public final class SpotifyAddon implements LumoraAddon {
     public void onInitialize(AddonContext context) {
         SettingsGroup s = context.configuration().settings();
         String prefix = s.translationPrefix();
-        enabled = s.toggle("enabled", true).section(prefix + "section.connection");
-        notifyTrack = s.toggle("notify_track", false).section(prefix + "section.notify");
+        enabled = s.toggle("enabled", true).section(prefix + "section.general");
+        notifyTrack = s.toggle("notify_track", false);
     }
 
     @Override

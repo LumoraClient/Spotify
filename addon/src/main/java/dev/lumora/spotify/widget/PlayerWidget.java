@@ -129,37 +129,39 @@ public final class PlayerWidget extends HudWidget {
         showCover = s.toggle("show_cover", true);
         coverSide = s.selection("cover_side", "right", "left", "right")
                 .visibleWhen(() -> showCover.get() && style() == Style.CLASSIC);
+        showLogo = s.checkbox("show_logo", true).visibleWhen(notClassic);
 
         showTitle = s.checkbox("show_title", true).section(prefix + "section.info").visibleWhen(notClassic);
         showArtist = s.checkbox("show_artist", true).visibleWhen(notClassic);
         showAlbum = s.checkbox("show_album", true).visibleWhen(() -> style().card());
         showTimes = s.checkbox("show_times", true).visibleWhen(() -> style().card());
+        showProgress = s.checkbox("show_progress", true).visibleWhen(notClassic);
 
         showPlay = s.checkbox("show_play", true).section(prefix + "section.controls").visibleWhen(notClassic);
         showSkip = s.checkbox("show_skip", true).visibleWhen(() -> notClassic.getAsBoolean() && style() != Style.MICRO);
         showShuffle = s.checkbox("show_shuffle", false).visibleWhen(() -> style().card() || style() == Style.ISLAND);
         showRepeat = s.checkbox("show_repeat", false).visibleWhen(() -> style().card() || style() == Style.ISLAND);
-        showLogo = s.checkbox("show_logo", true).visibleWhen(notClassic);
 
-        showProgress = s.checkbox("show_progress", true).section(prefix + "section.visual").visibleWhen(notClassic);
-        visualizer = s.toggle("visualizer", false)
+        accentMode = s.selection("accent_mode", "cover", "cover", "spotify", "lumora", "custom")
+                .section(prefix + "section.colors");
+        progress = s.chroma("progress", SPOTIFY_GREEN, false).visibleWhen(() -> "custom".equals(accentMode.get()));
+        accentBorder = s.toggle("accent_border", true).visibleWhen(notClassic);
+        titleColor = s.color("title_color", 0xFFFFFFFF, false);
+        artistColor = s.color("artist_color", 0xFFB3B3B3, false);
+
+        glass = s.toggle("glass", false).section(prefix + "section.background")
+                .visibleWhen(() -> style() != Style.CLASSIC && style() != Style.GLASS);
+        background = s.color("background", 0xE6121212, true);
+        opacity = s.slider("opacity", 100, 0, 100).step(5).unit(" %");
+        corners = s.slider("corners", 6, 0, 12).unit(" px").visibleWhen(() -> style() != Style.ISLAND);
+
+        visualizer = s.toggle("visualizer", false).section(prefix + "section.effects")
                 .visibleWhen(() -> style() != Style.VISUALIZER && (style().card() || style() == Style.ISLAND));
         coverFlip = s.checkbox("cover_flip", true).visibleWhen(() -> notClassic.getAsBoolean() && showCover.get());
         vinylSpin = s.checkbox("vinyl_spin", true).visibleWhen(() -> style() == Style.VINYL);
         glow = s.toggle("glow", false).visibleWhen(notClassic);
         glowStrength = s.slider("glow_strength", 5, 1, 10).visibleWhen(() -> notClassic.getAsBoolean() && glow.get());
         animations = s.toggle("animations", true);
-
-        accentMode = s.selection("accent_mode", "cover", "cover", "spotify", "lumora", "custom")
-                .section(prefix + "section.colors");
-        progress = s.chroma("progress", SPOTIFY_GREEN, false).visibleWhen(() -> "custom".equals(accentMode.get()));
-        accentBorder = s.toggle("accent_border", true).visibleWhen(notClassic);
-        glass = s.toggle("glass", false).visibleWhen(() -> style() != Style.CLASSIC && style() != Style.GLASS);
-        background = s.color("background", 0xE6121212, true);
-        opacity = s.slider("opacity", 100, 0, 100).step(5).unit(" %");
-        corners = s.slider("corners", 6, 0, 12).unit(" px").visibleWhen(() -> style() != Style.ISLAND);
-        titleColor = s.color("title_color", 0xFFFFFFFF, false);
-        artistColor = s.color("artist_color", 0xFFB3B3B3, false);
 
         minimize = s.toggle("minimize", true).section(prefix + "section.behavior");
         scroll = s.toggle("scroll", true);
