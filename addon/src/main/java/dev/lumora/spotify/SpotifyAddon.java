@@ -4,6 +4,7 @@ import dev.lumora.api.Registration;
 import dev.lumora.api.addon.AddonContext;
 import dev.lumora.api.addon.LumoraAddon;
 import dev.lumora.api.config.BooleanSetting;
+import dev.lumora.api.config.ChoiceSetting;
 import dev.lumora.api.config.SettingsGroup;
 import dev.lumora.api.event.client.ClientStoppingEvent;
 import dev.lumora.api.input.Keys;
@@ -30,6 +31,8 @@ import java.util.concurrent.Executor;
 public final class SpotifyAddon implements LumoraAddon {
     private BooleanSetting enabled;
     private BooleanSetting notifyTrack;
+    private ChoiceSetting shareSong;
+    private BooleanSetting showOthers;
     private SpotifyService service;
     private Registration enabledListener;
 
@@ -39,6 +42,9 @@ public final class SpotifyAddon implements LumoraAddon {
         String prefix = s.translationPrefix();
         enabled = s.toggle("enabled", true).section(prefix + "section.general");
         notifyTrack = s.toggle("notify_track", false);
+        // the song under the name (Lumora Social, Lumora API 1.13)
+        shareSong = s.choice("share_song", "all", "all", "friends", "off");
+        showOthers = s.toggle("show_others", true);
     }
 
     @Override
@@ -89,6 +95,9 @@ public final class SpotifyAddon implements LumoraAddon {
         context.keybinds().register("shuffle", "spotify.key.shuffle", Keys.UNBOUND, s::toggleShuffle);
         context.keybinds().register("repeat", "spotify.key.repeat", Keys.UNBOUND, s::cycleRepeat);
         tasks.repeat(1, () -> s.tick(System.currentTimeMillis()));
+        SongSharing songs = new SongSharing(context.social(), shareSong::get, showOthers::get, s::state);
+        context.nameTags().register(songs);
+        tasks.repeat(20, songs::update);
         context.events().subscribe(ClientStoppingEvent.class, e -> s.stop());
 
         enabledListener = enabled.onChange(on -> {
@@ -96,6 +105,7 @@ public final class SpotifyAddon implements LumoraAddon {
                 s.start();
             } else {
                 s.stop();
+                songs.clear();
             }
         });
         if (enabled.get()) {

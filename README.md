@@ -5,7 +5,15 @@ Bei offenem Chat kannst du die Wiedergabe steuern (vorheriger Song, Pause/Weiter
 Balken springt an die Stelle).
 
 Eine JAR läuft in allen Lumora-Versionen (Minecraft 1.8.9 bis 26.3), denn das Addon nutzt nur die öffentliche
-Lumora API (ab 1.5.0, Lumora-Client ab 0.3.31; das scharfe Cover braucht API 1.8) und keine Minecraft-Klassen.
+Lumora API (ab 1.5.0, Lumora-Client ab 0.3.31; das scharfe Cover braucht API 1.8, der Song unter dem Namen API 1.13) und keine Minecraft-Klassen.
+
+## Neu in 1.2.0
+
+- **Song unter dem Namen:** Andere Lumora-Spieler mit diesem Addon sehen unter deinem Namen, was du gerade hörst
+  (grüne Note, Titel und Künstler), und du siehst es bei ihnen. Unter Allgemein: „Song unter meinem Namen zeigen“
+  (Alle, Nur Freunde, Niemand; Standard Alle) und „Songs anderer Spieler anzeigen“. Geteilt wird nur, solange ein Song
+  läuft. Das läuft über Lumora Social (eigener Server, Lumora API 1.13); auf einem älteren Lumora bleibt die Funktion
+  aus, alles andere geht wie bisher. Neue Berechtigungen: `nametags`, `social`.
 
 ## Neu in 1.1.1
 
@@ -99,8 +107,8 @@ LUMORA_SPOTIFY_LIVE=1 ./gradlew :addon:test --tests '*WindowsLiveTest*'
 Vorbild war das [Spotify-Addon von LabyMod](https://github.com/labymod-addons/spotify). Dieses Addon ist eine
 eigene Umsetzung für die Lumora API; es enthält keinen Code und keine Grafiken von dort.
 
-- **Songs teilen** (Song unter dem Namen anderer Spieler, Menüpunkt „Song in Spotify öffnen“) fehlt. Es läuft
-  bei LabyMod über LabyConnect, und Lumora hat keinen entsprechenden Dienst.
+- **Song unter dem Namen** läuft über Lumora Social statt über LabyConnect (seit 1.2.0). Der Menüpunkt „Song in
+  Spotify öffnen“ fehlt, weil das Addon keine Spotify-Links kennt (die Daten kommen vom Betriebssystem).
 - Spotifys Web-Schnittstelle wird nicht genutzt. LabyMod holt dafür einen Schlüssel von laby.net; dieses Addon kommt
   ohne aus, weil die Titeldaten und das Cover vom Betriebssystem kommen.
 - Neu sind die Tastenbelegungen, der Sprung per Klick auf den Balken, durchlaufende Titel, der Hinweis bei neuem Song
