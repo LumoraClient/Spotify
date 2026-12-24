@@ -5,7 +5,18 @@ Bei offenem Chat kannst du die Wiedergabe steuern (vorheriger Song, Pause/Weiter
 Balken springt an die Stelle).
 
 Eine JAR läuft in allen Lumora-Versionen (Minecraft 1.8.9 bis 26.3), denn das Addon nutzt nur die öffentliche
-Lumora API (ab 1.5.0, Lumora-Client ab 0.3.31; das scharfe Cover braucht API 1.8, der Song unter dem Namen API 1.13) und keine Minecraft-Klassen.
+Lumora API (ab 1.5.0, Lumora-Client ab 0.3.31; das scharfe Cover braucht API 1.8, der Song unter dem Namen API 1.13,
+der Song in Tab-Liste und Freundesliste API 1.15) und keine Minecraft-Klassen.
+
+## Neu in 1.3.0
+
+- **Song in der Tab-Liste und in der Freundesliste:** Was andere Spieler gerade hören, steht jetzt auch kurz hinter
+  ihrem Namen in der Tab-Liste und bei deinen Freunden in der Freundesliste im Spiel. Unter Allgemein: „Songs in der
+  Tab-Liste“ und „Songs in der Freundesliste“ (beide ab Werk an); „Songs anderer Spieler anzeigen“ aus blendet alles
+  aus. Beides braucht die Lumora API 1.15; auf einem älteren Lumora steht der Song wie bisher nur unter dem Namen.
+- **Wer deinen Song sieht:** „Meinen Song teilen“ (bisher „Song unter meinem Namen zeigen“) gilt für alle drei Orte. Alle: jeder Lumora-Spieler mit
+  diesem Addon. Nur Freunde: nur deine Freunde in Lumora mit diesem Addon. Niemand: Dein Song wird nicht geteilt. Die
+  Beschreibung in den Einstellungen sagt das jetzt genau. Deine Einstellungen bleiben erhalten.
 
 ## Neu in 1.2.0
 
@@ -121,7 +132,7 @@ eigene Umsetzung für die Lumora API; es enthält keinen Code und keine Grafiken
 | `addon/src/main/java/dev/lumora/spotify/media` | Datenquellen je System, Song-Zustand, Cover |
 | `addon/src/main/java/dev/lumora/spotify/widget` | Die beiden HUD-Widgets, Layouts, Cover-Zeichner, Visualizer |
 | `addon/src/main/resources/lumora-spotify/windows-media.ps1` | Hilfsskript für Windows |
-| `lumora-api/` | Öffentliche Lumora API 1.8.0 (nur zum Bauen, der Client bringt sie mit; das Addon braucht davon 1.5, das scharfe Cover 1.8) |
+| `lumora-api/` | Öffentliche Lumora API 1.15.0 (nur zum Bauen, der Client bringt sie mit; das Addon braucht davon 1.5, das scharfe Cover 1.8, der Song unter dem Namen 1.13, in Tab-Liste und Freundesliste 1.15) |
 
 ## Lizenz
 

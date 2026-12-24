@@ -15,7 +15,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The song under the name: what is shared with which scope, and the line shown for other players. */
+/** The song at the name: what is shared with which scope, and the texts shown for other players in all three places. */
 class SongSharingTest {
     /** Lumora Social as far as sharing goes: the last shared line and the lines of others. */
     static class FakeSocial implements SocialInfo {
@@ -69,7 +69,7 @@ class SongSharingTest {
         FakeSocial social = new FakeSocial();
         AtomicReference<String> share = new AtomicReference<>("all");
         AtomicReference<PlaybackState> state = new AtomicReference<>(playing("Blinding Lights", "The Weeknd", true));
-        SongSharing s = new SongSharing(social, share::get, () -> true, state::get);
+        SongSharing s = new SongSharing(social, share::get, () -> true, () -> true, () -> true, state::get);
 
         s.update();
         assertEquals("Blinding Lights - The Weeknd", social.text);
@@ -106,7 +106,8 @@ class SongSharingTest {
         UUID stranger = UUID.randomUUID();
         social.others.put(friend, "Song - Artist");
         boolean[] show = {true};
-        SongSharing s = new SongSharing(social, () -> "all", () -> show[0], () -> PlaybackState.DISCONNECTED);
+        SongSharing s = new SongSharing(social, () -> "all", () -> show[0], () -> true, () -> true,
+                () -> PlaybackState.DISCONNECTED);
 
         NameTags.Lines lines = s.lines(friend).orElseThrow();
         assertEquals("", lines.above());
@@ -116,8 +117,81 @@ class SongSharingTest {
 
         show[0] = false;
         assertTrue(s.lines(friend).isEmpty(), "setting off");
+    }
 
-        String longSong = "x".repeat(80);
-        assertEquals("§a♪ §7" + "x".repeat(SongSharing.SHOWN_MAX - 1) + "…", SongSharing.below(longSong));
+    @Test
+    void showsTheSongsOfOthersInTheTabListAndTheFriendsList() {
+        FakeSocial social = new FakeSocial();
+        UUID friend = UUID.randomUUID();
+        UUID stranger = UUID.randomUUID();
+        UUID blank = UUID.randomUUID();
+        social.others.put(friend, "Song - Artist");
+        social.others.put(blank, "  ");
+        boolean[] show = {true, true, true};
+        SongSharing s = new SongSharing(social, () -> "all", () -> show[0], () -> show[1], () -> show[2],
+                () -> PlaybackState.DISCONNECTED);
+
+        assertEquals("§a♪ §7Song - Artist", s.note(friend, NameTags.Place.TAB_LIST).orElseThrow());
+        assertEquals("§a♪ §7Song - Artist", s.note(friend, NameTags.Place.FRIENDS).orElseThrow());
+        assertTrue(s.note(friend, NameTags.Place.WORLD).isEmpty(), "in the world the line below the name shows it");
+        for (NameTags.Place place : NameTags.Place.values()) {
+            assertTrue(s.note(stranger, place).isEmpty(), "shares nothing: " + place);
+            assertTrue(s.note(blank, place).isEmpty(), "shares a blank line: " + place);
+            assertTrue(s.icon(friend, place).isEmpty());
+        }
+
+        show[1] = false;
+        assertTrue(s.note(friend, NameTags.Place.TAB_LIST).isEmpty(), "tab list off");
+        assertTrue(s.note(friend, NameTags.Place.FRIENDS).isPresent());
+        show[1] = true;
+        show[2] = false;
+        assertTrue(s.note(friend, NameTags.Place.TAB_LIST).isPresent());
+        assertTrue(s.note(friend, NameTags.Place.FRIENDS).isEmpty(), "friends list off");
+        assertTrue(s.lines(friend).isPresent(), "below the name both settings do not matter");
+
+        show[2] = true;
+        show[0] = false;
+        assertTrue(s.lines(friend).isEmpty());
+        assertTrue(s.note(friend, NameTags.Place.TAB_LIST).isEmpty(), "songs of others off hides them everywhere");
+        assertTrue(s.note(friend, NameTags.Place.FRIENDS).isEmpty(), "songs of others off hides them everywhere");
+    }
+
+    @Test
+    void shortensTheSongForEachPlace() {
+        FakeSocial social = new FakeSocial();
+        UUID friend = UUID.randomUUID();
+        SongSharing s = new SongSharing(social, () -> "all", () -> true, () -> true, () -> true,
+                () -> PlaybackState.DISCONNECTED);
+        // an emoji is two chars (a surrogate pair): it counts as one character and is never cut in half
+        for (String c : new String[]{"x", "\uD83C\uDFB5"}) {
+            social.others.put(friend, c.repeat(80));
+            assertEquals("§a♪ §7" + c.repeat(47) + "…", s.lines(friend).orElseThrow().below());
+            assertEquals("§a♪ §7" + c.repeat(23) + "…", s.note(friend, NameTags.Place.TAB_LIST).orElseThrow());
+            assertEquals("§a♪ §7" + c.repeat(39) + "…", s.note(friend, NameTags.Place.FRIENDS).orElseThrow());
+
+            social.others.put(friend, c.repeat(24));
+            assertEquals("§a♪ §7" + c.repeat(24), s.note(friend, NameTags.Place.TAB_LIST).orElseThrow(), "fits exactly");
+        }
+        assertEquals("§a♪ §7Song…", SongSharing.shown("Song - Artist", 6), "no space before the dots");
+    }
+
+    @Test
+    void staysOffWithoutSharedStatusLines() {
+        int[] asked = {0};
+        FakeSocial old = new FakeSocial() {
+            @Override
+            public Optional<String> sharedStatus(UUID player) {
+                asked[0]++;
+                throw new NoSuchMethodError("sharedStatus");
+            }
+        };
+        SongSharing s = new SongSharing(old, () -> "all", () -> true, () -> true, () -> true,
+                () -> playing("Song", "Artist", true));
+        assertTrue(s.note(UUID.randomUUID(), NameTags.Place.TAB_LIST).isEmpty());
+        assertTrue(s.note(UUID.randomUUID(), NameTags.Place.FRIENDS).isEmpty());
+        assertTrue(s.lines(UUID.randomUUID()).isEmpty());
+        s.update();
+        assertEquals(1, asked[0], "not asked again");
+        assertEquals("unset", old.text);
     }
 }

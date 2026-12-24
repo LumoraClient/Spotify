@@ -33,6 +33,8 @@ public final class SpotifyAddon implements LumoraAddon {
     private BooleanSetting notifyTrack;
     private ChoiceSetting shareSong;
     private BooleanSetting showOthers;
+    private BooleanSetting showInTab;
+    private BooleanSetting showInFriends;
     private SpotifyService service;
     private Registration enabledListener;
 
@@ -42,9 +44,11 @@ public final class SpotifyAddon implements LumoraAddon {
         String prefix = s.translationPrefix();
         enabled = s.toggle("enabled", true).section(prefix + "section.general");
         notifyTrack = s.toggle("notify_track", false);
-        // the song under the name (Lumora Social, Lumora API 1.13)
+        // the song at the name (Lumora Social, Lumora API 1.13; tab list and friends list since API 1.15)
         shareSong = s.choice("share_song", "all", "all", "friends", "off");
         showOthers = s.toggle("show_others", true);
+        showInTab = s.toggle("show_in_tab", true).requires(showOthers);
+        showInFriends = s.toggle("show_in_friends", true).requires(showOthers);
     }
 
     @Override
@@ -95,7 +99,8 @@ public final class SpotifyAddon implements LumoraAddon {
         context.keybinds().register("shuffle", "spotify.key.shuffle", Keys.UNBOUND, s::toggleShuffle);
         context.keybinds().register("repeat", "spotify.key.repeat", Keys.UNBOUND, s::cycleRepeat);
         tasks.repeat(1, () -> s.tick(System.currentTimeMillis()));
-        SongSharing songs = new SongSharing(context.social(), shareSong::get, showOthers::get, s::state);
+        SongSharing songs = new SongSharing(context.social(), shareSong::get, showOthers::get, showInTab::get,
+                showInFriends::get, s::state);
         context.nameTags().register(songs);
         tasks.repeat(20, songs::update);
         context.events().subscribe(ClientStoppingEvent.class, e -> s.stop());

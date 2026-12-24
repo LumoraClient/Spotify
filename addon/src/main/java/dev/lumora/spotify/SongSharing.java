@@ -10,29 +10,41 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 /**
- * The song under the player's name: shares the own song over Lumora Social (Lumora API 1.13, scope from the setting
- * "Song teilen mit") and shows the songs other players share in a line below their name tag. On an older Lumora without
- * shared status lines everything here stays off, the rest of the addon works the same.
+ * The song at the player's name: shares the own song over Lumora Social (Lumora API 1.13, scope from the setting
+ * {@code share_song}) and shows the songs other players share in a line below their name tag, after their name in the
+ * tab list and in the friends list (both Lumora API 1.15). On an older Lumora without shared status lines everything
+ * here stays off, the rest of the addon works the same.
  */
 final class SongSharing implements NameTags.Decorator {
     /** Characters of a song shown under a name; longer ones end with "…". */
     static final int SHOWN_MAX = 48;
+    /** The same in the tab list, which grows with its widest entry. */
+    static final int TAB_MAX = 24;
+    /** The same in the friends list. */
+    static final int FRIENDS_MAX = 40;
 
     private final SocialInfo social;
     private final Supplier<String> share;
     private final BooleanSupplier showOthers;
+    private final BooleanSupplier showInTab;
+    private final BooleanSupplier showInFriends;
     private final Supplier<PlaybackState> playing;
     private volatile boolean unsupported;
 
     /**
-     * @param share      setting "all", "friends" or "off"
-     * @param showOthers setting: show the songs of other players
-     * @param playing    the current playback state
+     * @param share         setting "all", "friends" or "off"
+     * @param showOthers    setting: show the songs of other players, off hides them everywhere
+     * @param showInTab     setting: also in the tab list
+     * @param showInFriends setting: also in the friends list
+     * @param playing       the current playback state
      */
-    SongSharing(SocialInfo social, Supplier<String> share, BooleanSupplier showOthers, Supplier<PlaybackState> playing) {
+    SongSharing(SocialInfo social, Supplier<String> share, BooleanSupplier showOthers, BooleanSupplier showInTab,
+                BooleanSupplier showInFriends, Supplier<PlaybackState> playing) {
         this.social = social;
         this.share = share;
         this.showOthers = showOthers;
+        this.showInTab = showInTab;
+        this.showInFriends = showInFriends;
         this.playing = playing;
     }
 
@@ -68,6 +80,28 @@ final class SongSharing implements NameTags.Decorator {
 
     @Override
     public Optional<NameTags.Lines> lines(UUID player) {
+        Optional<String> song = song(player, SHOWN_MAX);
+        // no lambda: it would need NameTags.Lines (Lumora API 1.7) even without a song
+        return song.isEmpty() ? Optional.empty() : Optional.of(new NameTags.Lines("", song.get()));
+    }
+
+    /**
+     * Only called since Lumora API 1.15. {@code Place.FRIENDS} does not exist before that, so it must not be named
+     * anywhere else in this addon: an older Lumora never gets in here.
+     */
+    @Override
+    public Optional<String> note(UUID player, NameTags.Place place) {
+        if (place == NameTags.Place.TAB_LIST) {
+            return showInTab.getAsBoolean() ? song(player, TAB_MAX) : Optional.empty();
+        }
+        if (place == NameTags.Place.FRIENDS) {
+            return showInFriends.getAsBoolean() ? song(player, FRIENDS_MAX) : Optional.empty();
+        }
+        return Optional.empty();
+    }
+
+    /** The song {@code player} shares, ready to show with at most {@code max} characters; empty for none. */
+    private Optional<String> song(UUID player, int max) {
         if (unsupported || !showOthers.getAsBoolean()) {
             return Optional.empty();
         }
@@ -78,7 +112,7 @@ final class SongSharing implements NameTags.Decorator {
             unsupported = true;
             return Optional.empty();
         }
-        return song.filter(t -> !t.isBlank()).map(t -> new NameTags.Lines("", below(t)));
+        return song.filter(t -> !t.isBlank()).map(t -> shown(t, max));
     }
 
     /** "Title - Artist" (only the title without an artist). */
@@ -88,11 +122,11 @@ final class SongSharing implements NameTags.Decorator {
         return a.isEmpty() ? t : t + " - " + a;
     }
 
-    /** The line under the name: a green note and the song, shortened. */
-    static String below(String song) {
+    /** The text at a name: a green note and the song, shortened to {@code max} characters. */
+    static String shown(String song, int max) {
         String t = song.strip();
-        if (t.codePointCount(0, t.length()) > SHOWN_MAX) {
-            t = t.substring(0, t.offsetByCodePoints(0, SHOWN_MAX - 1)).strip() + "…";
+        if (t.codePointCount(0, t.length()) > max) {
+            t = t.substring(0, t.offsetByCodePoints(0, max - 1)).strip() + "…";
         }
         return "§a♪ §7" + t;
     }

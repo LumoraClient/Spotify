@@ -1,7 +1,5 @@
 package dev.lumora.spotify.widget;
 
-import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
 import dev.lumora.api.config.Setting;
 import dev.lumora.api.config.SettingsGroup;
 import dev.lumora.api.hud.HudWidget;
@@ -9,9 +7,6 @@ import dev.lumora.spotify.Fakes;
 import dev.lumora.spotify.SpotifyService;
 import org.junit.jupiter.api.Test;
 
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -42,14 +37,6 @@ class SectionsTest {
             out.put(s.key(), current);
         }
         return out;
-    }
-
-    private static Map<String, String> lang(String file) throws Exception {
-        try (InputStream in = SectionsTest.class.getResourceAsStream("/assets/spotify/lang/" + file)) {
-            assertNotNull(in, file);
-            return new Gson().fromJson(new InputStreamReader(in, StandardCharsets.UTF_8),
-                    new TypeToken<Map<String, String>>() { }.getType());
-        }
     }
 
     private static void in(Map<String, String> sections, String section, List<String> keys) {
@@ -90,7 +77,7 @@ class SectionsTest {
             }
         }
         for (String file : List.of("de_de.json", "en_us.json")) {
-            Map<String, String> texts = lang(file);
+            Map<String, String> texts = Fakes.lang(file);
             for (String key : keys) {
                 assertTrue(texts.containsKey(key), file + " misses " + key);
             }

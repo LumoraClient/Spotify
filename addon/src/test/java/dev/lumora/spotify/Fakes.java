@@ -1,5 +1,7 @@
 package dev.lumora.spotify;
 
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
 import dev.lumora.api.game.ConnectionInfo;
 import dev.lumora.api.game.GameContext;
 import dev.lumora.api.game.PlayerSnapshot;
@@ -10,13 +12,26 @@ import dev.lumora.api.render.TextureRef;
 import dev.lumora.spotify.media.MediaSource;
 import dev.lumora.spotify.media.PlaybackState;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /** Test doubles for the Lumora API and the media source. */
 public final class Fakes {
     private Fakes() {
+    }
+
+    /** The texts of a language file of the addon. */
+    public static Map<String, String> lang(String file) throws IOException {
+        try (InputStream in = Fakes.class.getResourceAsStream("/assets/spotify/lang/" + file)) {
+            return new Gson().fromJson(new InputStreamReader(in, StandardCharsets.UTF_8),
+                    new TypeToken<Map<String, String>>() { }.getType());
+        }
     }
 
     /** Records texts and fills; checks that push/pop and scissors are balanced. */
